@@ -1,3 +1,13 @@
+# Latest desktop PCVR release — Beta 2
+
+[Download PCVR Beta 2](https://github.com/CR4zyHoBb1T52P1Ck/PORTAL_STEAM_FRAME_STANDALONE_VR/releases/tag/v0.2.0-pcvr.2) · [Current PCVR guide and changes](docs/PCVR_RELEASE.md)
+
+Physical red buttons, commentary progress, independent per-hand gun fitting and complete silent diagnostics are included. Requires your owned Portal installation; owned models/shell data are generated locally. Custom VRIK theatre replay remains unfinished; companion-cube incinerator and A14advanced coverage are noted in the release guide.
+
+[Standalone Steam Frame: Heavy Petting / Contact55](https://github.com/CR4zyHoBb1T52P1Ck/PORTAL_STEAM_FRAME_STANDALONE_VR/releases/tag/v0.1.0-beta.5-contact55) remains separate and unchanged. Frame hardware hiatus continues. The earlier release descriptions and original credits below are retained as history; the Beta 2 guide above supersedes older PCVR missing-feature lists.
+
+---
+
 # Portal VR — PCVR and standalone Frame
 
 **[Download the first dedicated PCVR release — PCVR10](https://github.com/CR4zyHoBb1T52P1Ck/PORTAL_STEAM_FRAME_STANDALONE_VR/releases/tag/v0.2.0-pcvr.1)**

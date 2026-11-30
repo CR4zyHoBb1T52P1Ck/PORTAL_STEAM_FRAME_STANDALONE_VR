@@ -12,18 +12,24 @@ struct Contact {
     uint32_t handle=0xffffffffu;
     int source=-1; // two palms followed by the three existing gun probes
     bool redSwitch=false,nativeMatch=false,visible=false,contact=false;
+    void* group=nullptr;uint32_t groupHandle=0xffffffffu;
     bool Valid() const {return entity&&handle!=0xffffffffu&&source>=0&&source<5
-        &&redSwitch&&nativeMatch&&visible&&contact;}
+        &&redSwitch&&nativeMatch&&visible&&contact&&((!group&&groupHandle==0xffffffffu)||(group&&groupHandle!=0xffffffffu));}
 };
-struct Request {void* entity=nullptr;uint32_t handle=0xffffffffu;int source=-1;
-    explicit operator bool()const{return entity&&handle!=0xffffffffu&&source>=0&&source<5;}};
+struct Request {void* entity=nullptr;uint32_t handle=0xffffffffu;int source=-1;void* group=nullptr;uint32_t groupHandle=0xffffffffu;
+    explicit operator bool()const{return entity&&handle!=0xffffffffu&&source>=0&&source<5&&((!group&&groupHandle==0xffffffffu)||(group&&groupHandle!=0xffffffffu));}};
+inline bool Selection(const Request& request,const Contact& candidate,bool sourceCurrent,bool groupCurrent){
+ if(!request||!candidate.Valid()||!sourceCurrent||candidate.source!=request.source)return false;
+ if(request.group)return groupCurrent&&candidate.group==request.group&&candidate.groupHandle==request.groupHandle;
+ return candidate.entity==request.entity&&candidate.handle==request.handle;
+}
 struct Entry {void* entity=nullptr;uint32_t handle=0xffffffffu;int source=-1;
     double contactSince=0,lastSeen=0,lastFire=-1000;bool seen=false,latched=false;};
 struct Gate {
     Entry entries[8]{};double lastTime=-1,clearSince=-1;bool neutralRequired=true;
     void Reset(){*this=Gate{};}
-    Request Step(double now,bool allowed,const Contact* contacts,size_t count) {
-        if(!std::isfinite(now)||now<0){Reset();return {};}
+    Request Step(double now,bool allowed,const Contact* contacts,size_t count,double dwell=.025) {
+        if(!std::isfinite(now)||now<0||!std::isfinite(dwell)||dwell<0||dwell>.2){Reset();return {};}
         if(lastTime>=0&&(now<lastTime||now-lastTime>.5)){Reset();}
         lastTime=now;
         bool any=false;
@@ -38,16 +44,17 @@ struct Gate {
         for(auto& e:entries)e.seen=false;
         Request request;
         for(size_t i=0;contacts&&i<count&&i<5;++i){const auto& c=contacts[i];if(!c.Valid())continue;
+            const auto key=c.group?c.group:c.entity;const auto keyHandle=c.group?c.groupHandle:c.handle;
             Entry* e=nullptr;
-            for(auto& item:entries)if(item.entity==c.entity&&item.handle==c.handle){e=&item;break;}
-            if(!e)for(auto& item:entries)if(!item.entity){e=&item;*e={};e->entity=c.entity;e->handle=c.handle;e->source=c.source;e->contactSince=now;e->lastSeen=now;break;}
+            for(auto& item:entries)if(item.entity==key&&item.handle==keyHandle){e=&item;break;}
+            if(!e)for(auto& item:entries)if(!item.entity){e=&item;*e={};e->entity=key;e->handle=keyHandle;e->source=c.source;e->contactSince=now;e->lastSeen=now;break;}
             if(!e)continue;
             if(e->seen)continue; // two hands/gun probes cannot multiply presses
             e->seen=true;e->source=c.source;
             if(now-e->lastSeen>=.12){e->latched=false;e->contactSince=now;}
             e->lastSeen=now;
-            if(!e->latched&&now-e->contactSince>=.025&&now-e->lastFire>=.5&&!request){
-                e->latched=true;e->lastFire=now;request={e->entity,e->handle,e->source};
+            if(!e->latched&&now-e->contactSince>=dwell&&now-e->lastFire>=.5&&!request){
+                e->latched=true;e->lastFire=now;request={c.entity,c.handle,c.source,c.group,c.groupHandle};
             }
         }
         for(auto& e:entries)if(e.entity&&!e.seen&&now-e.lastSeen>=.12){

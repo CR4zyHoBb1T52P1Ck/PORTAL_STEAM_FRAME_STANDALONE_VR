@@ -17,6 +17,8 @@
 #include <cstring>
 #include "../dxvk/src/d3d9/d3d9_vr.h"
 #include "debuglog.h"
+#include "stall28_native.h"
+#include "portalentry28.h"
 #include "cameracollision.h"
 #include "portalpose.h"
 #include "optionalgungrip.h"
@@ -30,6 +32,7 @@
 #include "nativefit.h"
 #include "twohandaim.h"
 #include "vrexternal.h"
+#include "clientbutton25.h"
 
 namespace
 {
@@ -74,7 +77,7 @@ namespace
 VR::VR(Game *game) 
 {
     m_Game = game;
-    PortalVrLog("VR::VR start build=PCVR-10-HudRecovery");
+    PortalVrLog("VR::VR start build=PCVR-29-HandFit");
 
     vr::HmdError error = vr::VRInitError_None;
     m_System = vr::VR_Init(&error, vr::VRApplication_Scene);
@@ -351,6 +354,7 @@ void VR::Update()
     if (!m_IsInitialized || !m_Game->m_Initialized)
         return;
 
+    Stall28Native::Frame stallFrame(m_Graphics.frameTimingLog);
     const bool hasGameplayInterfaces = m_Game->GetLocalPortalPlayer() != nullptr
         && m_Game->GetEngineTrace() != nullptr;
     const bool cursorVisible = m_Game->IsCursorVisible();
@@ -397,33 +401,34 @@ void VR::Update()
 
     if(m_GraphicsApplyPending || (inGame && !wasInGame)) ApplyGraphicsSettings();
     wasInGame = inGame;
-    SamplePerformance();
+    Stall28Native::Run("frame-diagnostics",m_Graphics.frameTimingLog,[&]{SamplePerformance();});
 
-    RefreshSystemFocus(false);
-    SubmitVRTextures();
+    Stall28Native::Run("focus-before-submit",m_Graphics.frameTimingLog,[&]{RefreshSystemFocus(false);});
+    Stall28Native::Run("commentary-overlay",m_Graphics.frameTimingLog,[&]{UpdateCommentaryOverlay();});
+    Stall28Native::Run("texture-submission",m_Graphics.frameTimingLog,[&]{SubmitVRTextures();});
     if (!loggedAfterSubmit)
     {
         PortalVrLog("VR::Update completed SubmitVRTextures");
         loggedAfterSubmit = true;
     }
 
-    UpdatePosesAndActions();
+    Stall28Native::Run("poses-and-actions",m_Graphics.frameTimingLog,[&]{UpdatePosesAndActions();});
     if (!loggedAfterPoses)
     {
         PortalVrLog("VR::Update completed UpdatePosesAndActions");
         loggedAfterPoses = true;
     }
 
-    UpdateTracking();
+    Stall28Native::Run("tracking-and-contact",m_Graphics.frameTimingLog,[&]{UpdateTracking();});
     if (!loggedAfterTracking)
     {
         PortalVrLog("VR::Update completed UpdateTracking");
         loggedAfterTracking = true;
     }
 
-    RefreshSystemFocus(true);
+    Stall28Native::Run("focus-events",m_Graphics.frameTimingLog,[&]{RefreshSystemFocus(true);});
     if(!m_SystemFocus.Allowed())return;
-    PumpLegacyHaptics();
+    Stall28Native::Run("legacy-haptics",m_Graphics.frameTimingLog,[&]{PumpLegacyHaptics();});
 
     // A native menu transition always brings its companion settings panel.
     // Native Resume/load/escape must also dismiss the companion immediately.
@@ -434,9 +439,9 @@ void VR::Update()
         CloseVrMenus(false);m_MenuWasVisible=false;m_MenuCursorSeen=false;
     }
     if(HandleMenuFallback()) return;
-    UpdateComfortVignette();
-    UpdateFpsOverlay();
-    if(m_GraphicsOpen) { UpdateGraphicsMenu(); return; }
+    Stall28Native::Run("comfort-overlay",m_Graphics.frameTimingLog,[&]{UpdateComfortVignette();});
+    Stall28Native::Run("fps-overlay",m_Graphics.frameTimingLog,[&]{UpdateFpsOverlay();});
+    if(m_GraphicsOpen) { Stall28Native::Run("graphics-menu",m_Graphics.frameTimingLog,[&]{UpdateGraphicsMenu();}); return; }
     if (m_Game->IsCursorVisible()) {
         if (!kEnableVrMenuInput)
         {
@@ -448,12 +453,12 @@ void VR::Update()
             return;
         }
 
-        ProcessMenuInput();
+        Stall28Native::Run("native-menu-input",m_Graphics.frameTimingLog,[&]{ProcessMenuInput();});
     } else if (hasGameplayInterfaces) {
         if(m_MenuWasVisible) {ReleaseMenuInput();m_MenuWasVisible=false;}
         if(m_MenuChrome)m_Overlay->HideOverlay(m_MenuChrome);
         for(int hand=0;hand<2;++hand) {if(m_MenuBeam[hand])m_Overlay->HideOverlay(m_MenuBeam[hand]);if(m_MenuDot[hand])m_Overlay->HideOverlay(m_MenuDot[hand]);}
-        ProcessInput();
+        Stall28Native::Run("gameplay-input",m_Graphics.frameTimingLog,[&]{ProcessInput();});
         if (!loggedAfterInput)
         {
             PortalVrLog("VR::Update completed ProcessInput");
@@ -653,12 +658,12 @@ void VR::UpdatePosesAndActions()
     if(g_D3DVR9) {
         VrExternal::Guard<IDirect3DVR9,false> queue(g_D3DVR9);
         if(!queue){m_ActionStateFresh=false;return;}
-        vr::VRCompositor()->WaitGetPoses(m_Poses,vr::k_unMaxTrackedDeviceCount,nullptr,0);
-    } else vr::VRCompositor()->WaitGetPoses(m_Poses,vr::k_unMaxTrackedDeviceCount,nullptr,0);
+        Stall28Native::Run("wait-get-poses",m_Graphics.frameTimingLog,[&]{return vr::VRCompositor()->WaitGetPoses(m_Poses,vr::k_unMaxTrackedDeviceCount,nullptr,0);});
+    } else Stall28Native::Run("wait-get-poses",m_Graphics.frameTimingLog,[&]{return vr::VRCompositor()->WaitGetPoses(m_Poses,vr::k_unMaxTrackedDeviceCount,nullptr,0);});
     m_ActiveActionSet.ulActionSet=m_LeftHanded && m_LeftActionSet ? m_LeftActionSet : m_ActionSet;
     vr::VRActiveActionSet_t actionSets[2] = { m_ActiveActionSet, {} };
     actionSets[1].ulActionSet = m_BaseActionSet;
-    m_ActionStateFresh=m_Input->UpdateActionState(actionSets, sizeof(vr::VRActiveActionSet_t), m_BaseActionSet ? 2 : 1)==vr::VRInputError_None;
+    m_ActionStateFresh=Stall28Native::Run("action-state",m_Graphics.frameTimingLog,[&]{return m_Input->UpdateActionState(actionSets, sizeof(vr::VRActiveActionSet_t), m_BaseActionSet ? 2 : 1);})==vr::VRInputError_None;
 
 	// Presence comes from the action state, never from curl magnitude: zero
 	// is a valid fully open hand, including Pico's estimated skeleton stream.
@@ -1475,7 +1480,7 @@ void VR::UpdateHandContacts() {
         auto start=state.valid?state.safe:m_SetupOrigin;
         const auto end=target-(state.touching?state.normal*(unit*.4f):Vector(0,0,0));
         CGameTrace hit{};hit.fraction=1;
-        CTraceFilterSkipEntity filter(reinterpret_cast<IHandleEntity*>(player),0);
+        ClientButton25::Filter filter(m_Game,player,m_Graphics.physicalButtons);
         Ray_t ray;const float radius=m_Graphics.contactRadiusCM*unit;
         ray.Init(start,end,{-radius,-radius,-radius},{radius,radius,radius});
         // Portal-aware client trace, already used by head/camera collision.
@@ -1727,6 +1732,20 @@ void VR::UpdateCameraCollision(Vector setupOrigin)
     {
         m_CameraBlocked = false;
         return;
+    }
+
+    // At the linked aperture only, a hull can overlap its rim while the real
+    // eye path is clear. Require a second native portal trace to prove that;
+    // never treat an ordinary wall trace or exit obstruction as an open portal.
+    if(PortalEntry28::Retry(m_Graphics.portalContactBypass,atPortal,usedPortal,trace.fraction,trace.startsolid,trace.allsolid)) {
+        Ray_t pointRay{};pointRay.Init(setupOrigin,desired);
+        CGameTrace point{};point.fraction=1;point.startsolid=point.allsolid=false;
+        const bool nativePoint=portalTrace.Trace(player,pointRay,mask,&filter,&point);
+        if(PortalEntry28::PreferPoint(nativePoint,point.fraction,point.startsolid,point.allsolid)) {
+            static uint64_t nextClearanceLog=0;
+            if(m_Graphics.frameTimingLog&&GetTickCount64()>=nextClearanceLog){nextClearanceLog=GetTickCount64()+1000;PortalVrLog("Portal entry28 native-centre-clear hullFraction=%f radius=%f startsolid=%d allsolid=%d",trace.fraction,radius,trace.startsolid,trace.allsolid);}
+            trace=point;
+        }
     }
 
     // An actual engine trace catches ABI errors that pure geometry tests cannot.
@@ -2102,6 +2121,7 @@ void VR::ParseConfigFile()
     const auto optional=[&](const char* key,auto& value) {if(userConfig.count(key))parseOrDefault(key,value,value);};
     optional("DetailedGpuTiming",m_Graphics.detailedGpuTiming);optional("MirrorReuseEye",m_Graphics.mirrorReuseEye);
     optional("NativeSceneHUD",m_Graphics.nativeSceneHud);optional("PhysicalTestButtons",m_Graphics.physicalButtons);
+    optional("CommentaryPlaybackHUD",m_Graphics.commentaryHud);
     optional("MirrorEye",m_Graphics.mirrorEye);m_Graphics.mirrorEye=std::clamp(m_Graphics.mirrorEye,0,1);
     optional("MirrorFit",m_Graphics.mirrorFit);m_Graphics.mirrorFit=std::clamp(m_Graphics.mirrorFit,0,1);
     optional("RenderScalePercent",m_Graphics.scale);
@@ -2167,3 +2187,4 @@ void VR::WaitForConfigUpdate()
     }
 }
 #include "vrgraphics_impl.h"
+#include "commentaryoverlay11_impl.h"

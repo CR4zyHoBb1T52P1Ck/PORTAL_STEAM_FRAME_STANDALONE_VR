@@ -223,7 +223,7 @@ def main():
     ttk.Checkbutton(appearance_page,text='Background grid accents',variable=appearance['enabled']).pack(anchor='w',pady=8)
     pcvr_presentation.note(appearance_page,'Background dimming')
     ttk.Scale(appearance_page,from_=0,to=100,variable=appearance['dimmer']).pack(fill='x',pady=8)
-    pcvr_presentation.note(appearance_page,'PCVR-07 launcher display update. Game runtime and gameplay settings are unchanged. No automatic download, install, upload or game shutdown.\nFrame development remains on hardware hiatus. PCVR headset acceptance is separate.')
+    pcvr_presentation.note(appearance_page,'PCVR Beta 2: separate hand fit, physical buttons and commentary progress. Telemetry opens below the access controls. No automatic download, install, upload or game shutdown.\nFrame development remains on hardware hiatus. PCVR headset acceptance is separate.')
     seen=set()
     def restart_tick():
         try:
@@ -245,12 +245,7 @@ def main():
         appearance['controller'].flush();closing.set();restart.cancel();ui.close();window.destroy()
     appearance['controller'].notify=say
     appearance['controller'].apply()
-    def restore_split():
-        try:panes.sashpos(0,int(panes.winfo_height()*appearance['controller'].pane_ratio))
-        except tk.TclError:pass
-    def remember_split(event):
-        if event.widget==panes and panes.winfo_height()>0:
-            appearance['controller'].set_pane(panes.sashpos(0)/panes.winfo_height())
-    panes.bind('<ButtonRelease-1>',remember_split,add='+');window.after(120,restore_split)
+    from pcvr_layout29 import TelemetryLayout
+    window._telemetry_layout=TelemetryLayout(panes,notebook,action_grid,appearance['controller'])
     window.protocol('WM_DELETE_WINDOW',close);window.mainloop()
 if __name__=='__main__':main()

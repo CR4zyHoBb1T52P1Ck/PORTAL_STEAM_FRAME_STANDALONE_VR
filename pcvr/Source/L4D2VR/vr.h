@@ -22,6 +22,7 @@
 #include "autocalibration.h"
 #include "bodycalibration.h"
 #include "handcontact.h"
+#include "commentary11.h"
 #include "propholdinput.h"
 #include "bodysecondary.h"
 #include "bodyresponse.h"
@@ -295,6 +296,10 @@ public:
 	bool m_CreatedVRTextures = false;
 	bool m_DrawCrosshair = false;
     vr::VROverlayHandle_t m_ReticleHandle=0;
+    vr::VROverlayHandle_t m_CommentaryHandle=0;
+    bool m_CommentaryPending=false,m_CommentaryReady=false;
+    Commentary11::Lifecycle m_CommentaryLifecycle;
+    void UpdateCommentaryOverlay();
     int m_ReticleKey=-1;bool m_ReticleReady=false,m_ReticlePending=false;
     uint64_t m_ReticleRetry=0;
     std::atomic<int> m_LastPortalShot{-1};

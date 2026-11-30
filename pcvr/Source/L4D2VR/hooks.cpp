@@ -11,6 +11,7 @@
 #include "offsets.h"
 #include "portal1.h"
 #include "debuglog.h"
+#include "stall28_native.h"
 #include "handpose.h"
 #include "optionalgungrip.h"
 #include "gunattachments.h"
@@ -1236,6 +1237,7 @@ void __fastcall Hooks::dPush3DViewDepth(void *ecx, void *edx, const CViewSetup &
 
 void __fastcall Hooks::dRenderView(void *ecx, void *edx, CViewSetup &originalSetup, int nClearFlags, int whatToDraw)
 {
+    Stall28Native::Scope stallRender("render-view-total",m_VR&&m_VR->m_Graphics.frameTimingLog);
     CViewSetup setup = originalSetup;
 	static bool loggedRenderViewEntry = false;
 	if (!m_Game->TryResolveVrInterfaces())
@@ -2566,11 +2568,11 @@ void __fastcall Hooks::dPlayerUse(void* ecx, void* edx)
     }
 	const bool previous = m_VR->m_OverrideEyeAngles;
 	m_VR->m_OverrideEyeAngles = true;
-	hkPlayerUse.fOriginal(ecx);
+	Stall28Native::Run("native-player-use",m_VR->m_Graphics.frameTimingLog,[&]{hkPlayerUse.fOriginal(ecx);});
 	m_VR->m_OverrideEyeAngles = previous;
     PhysicalButtonsRuntime09::Completed(ecx);
-    PhysicalButtonsRuntime09::Sample(ecx);
-    UpdatePhysicalContact(ecx);
+    Stall28Native::Run("server-button-sample",m_VR->m_Graphics.frameTimingLog,[&]{PhysicalButtonsRuntime09::Sample(ecx);});
+    Stall28Native::Run("server-physical-contact",m_VR->m_Graphics.frameTimingLog,[&]{UpdatePhysicalContact(ecx);});
 }
 
 void* __fastcall Hooks::dFindUseEntity(void* ecx, void* edx)

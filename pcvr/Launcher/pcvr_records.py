@@ -22,18 +22,64 @@ def tail(path,root,limit=1024*1024):
   if item.is_symlink():raise RuntimeError('Linked log path preserved')
  if not path.is_file():return None
  with path.open('rb') as f:f.seek(max(0,path.stat().st_size-limit));return f.read(limit)
-def capture_logs(game,folder,prefix):
- copied=[]
+def archive_log(path,root,destination):
+ """Stream a complete size-bounded snapshot to an immutable local gzip."""
+ import gzip,stat
+ path=Path(path);root=Path(root).resolve();destination=Path(destination)
+ if not path.resolve().is_relative_to(root):raise RuntimeError('Log path escapes selected root')
+ for item in (path,*path.parents):
+  if item.is_symlink():raise RuntimeError('Linked log path preserved')
+  if item.exists() and getattr(item.stat(),'st_file_attributes',0)&0x400:raise RuntimeError('Reparse log path preserved')
+  if item==root:break
+ if not path.exists():return dict(status='missing',source=str(path),complete=False)
+ if destination.parent.resolve()!=destination.parent.absolute():raise RuntimeError('Linked archive folder preserved')
+ report=dict(source=str(path),destination=destination.name,status='capturing',complete=False,captured_bytes=0)
+ digest=hashlib.sha256()
+ try:
+  with path.open('rb') as source:
+   before=os.fstat(source.fileno())
+   if not stat.S_ISREG(before.st_mode):raise RuntimeError('Nonregular log preserved')
+   report.update(source_bytes=before.st_size,source_mtime_ns=before.st_mtime_ns)
+   # Initial size bounds work even if an observer fails while a game keeps logging.
+   remaining=before.st_size
+   with destination.open('xb') as target:
+    with gzip.GzipFile(fileobj=target,mode='wb',filename='',mtime=0,compresslevel=1) as gz:
+     while remaining:
+      data=source.read(min(256*1024,remaining))
+      if not data:break
+      digest.update(data);gz.write(data);remaining-=len(data);report['captured_bytes']+=len(data)
+    target.flush();os.fsync(target.fileno())
+   after=os.fstat(source.fileno());current=path.stat()
+   stable=(before.st_size,before.st_mtime_ns,before.st_dev,before.st_ino)==(after.st_size,after.st_mtime_ns,after.st_dev,after.st_ino)==(current.st_size,current.st_mtime_ns,current.st_dev,current.st_ino)
+   report.update(source_sha256=digest.hexdigest(),source_changed=not stable,complete=not remaining and stable,status='complete' if not remaining and stable else 'source-changed-or-short')
+ except (OSError,RuntimeError) as error:
+  report.update(status='preserved-existing' if isinstance(error,FileExistsError) else 'archive-error',error=str(error),source_sha256=digest.hexdigest())
+ return report
+
+def capture_logs(game,folder,prefix,require_full=False):
+ import re
+ if not re.fullmatch(r'[A-Za-z0-9_-]{0,32}',prefix):raise ValueError('Invalid log prefix')
+ game=Path(game);folder=Path(folder);copied=[];archives=[]
  for name in RUNTIME_LOGS:
   try:
-   data=tail(Path(game)/name,game)
+   archives.append(archive_log(game/name,game,folder/(prefix+'full-'+Path(name).name+'.gz')))
+  except (OSError,RuntimeError) as error:archives.append(dict(source=str(game/name),status='archive-error',complete=False,error=str(error)))
+  try:
+   data=tail(game/name,game)
    if data is not None:(folder/(prefix+Path(name).name)).write_bytes(data);copied.append(name)
   except (OSError,RuntimeError):continue
+ report=dict(schema='pcvr-full-log-retention27',archives=archives,tail_limit_bytes=1024*1024,full_logs_compressed=True,uploaded=False)
+ receipt=folder/(prefix+'log-retention.json')
+ # A repeated request preserves the original receipt and archive rather than rewriting history.
+ if receipt.exists():receipt=folder/(prefix+'log-retention-'+str(time.time_ns())+'.json')
+ atomic_json(receipt,report)
  try:
   import pcvr_steamvr_evidence
   evidence=pcvr_steamvr_evidence.capture(folder,prefix)
   if evidence:copied.append(evidence)
  except (ImportError,OSError,ValueError):pass
+ if require_full and any(a['status']!='missing' and not a['complete'] for a in archives):
+  raise RuntimeError('Could not preserve complete previous logs; Portal was not started. Review '+str(receipt))
  return copied
 
 class StartupFailure(RuntimeError):pass
@@ -67,7 +113,7 @@ def start(game,manifest,attempts,validate,arguments,take=None,popen=None,cancell
   if not check['dll_matches']:raise RuntimeError('Install this build first; DLL checksum differs.')
   if not check['steam_running'] or not check['steamvr_ready']:raise RuntimeError('Start Steam and SteamVR first, then press Play when ready.')
   record['stage']='command-validation';args=arguments(game,take)
-  record['previous_logs']=capture_logs(game,folder,'previous-');record['stage']='process-start';atomic_json(folder/'result.json',record)
+  record['previous_logs']=capture_logs(game,folder,'previous-',require_full=True);record['stage']='process-start';atomic_json(folder/'result.json',record)
   env=os.environ.copy();state=attempts.parent;temporary=state/'Temp';cache=state/'Cache';native=folder/'native'
   for p in (temporary,cache,native):p.mkdir(parents=True,exist_ok=True)
   env.update(SteamAppId='400',SteamGameId='400',TEMP=str(temporary),TMP=str(temporary),DXVK_STATE_CACHE_PATH=str(cache),DXVK_LOG_PATH=str(native))

@@ -1,6 +1,7 @@
 #pragma once
 #include "sgsr-d3d9-bytecode.h"
 #include "debuglog.h"
+#include "spatialreference11.h"
 // D3D9 draw submitted through the existing DXVK queue. Each eye has an
 // independent output image; there is no shared temporal history or readback.
 class PortalFrameUpscaler {
@@ -19,6 +20,14 @@ public:
         if(!vr->m_Graphics.upscaler || !vr->m_RenderedNewFrame || !vr->m_D9LeftEyeSurface || !vr->m_D9RightEyeSurface) return S_FALSE;
         const auto started=std::chrono::steady_clock::now();
         const int mode=std::clamp(vr->m_Graphics.upscaler,1,3)-1;
+        D3DSURFACE_DESC desc{};
+        if(FAILED(vr->m_D9LeftEyeSurface->GetDesc(&desc)))return E_FAIL;
+        if(SpatialReference11::Bypass(mode+1,desc.Width,desc.Height,vr->m_UpscaleWidth,vr->m_UpscaleHeight,desc.Format==D3DFMT_A8R8G8B8)) {
+            D3DSURFACE_DESC right{};
+            if(SUCCEEDED(vr->m_D9RightEyeSurface->GetDesc(&right))
+                &&SpatialReference11::StereoBypass(mode+1,desc.Width,desc.Height,right.Width,right.Height,
+                    vr->m_UpscaleWidth,vr->m_UpscaleHeight,desc.Format==D3DFMT_A8R8G8B8,right.Format==D3DFMT_A8R8G8B8))return S_FALSE;
+        }
         const unsigned char* programs[]={PortalFrameSGSR,PortalFrameSGSREdge,PortalFrameBilinear};
         auto& shader=shaders[mode];
         if(!shader) {
@@ -26,7 +35,7 @@ public:
             PortalVrLog("Spatial shader ready mode=%d",mode+1);
         }
         if(!state && FAILED(device->CreateStateBlock(D3DSBT_ALL,&state))) return E_FAIL;
-        D3DSURFACE_DESC desc{};if(FAILED(vr->m_D9LeftEyeSurface->GetDesc(&desc))) return E_FAIL;
+
         if(width!=vr->m_UpscaleWidth || height!=vr->m_UpscaleHeight) {
             ClearTargets();
             for(int eye=0;eye<2;++eye) {

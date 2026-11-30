@@ -1,4 +1,5 @@
 #pragma once
+#include "gunhandfit29.h"
 #include <ctime>
 #include "renderpolicy.h"
 #include "twohandaim.h"
@@ -65,7 +66,7 @@ void VR::ApplyGraphicsSettings() {
 void VR::HideOwnedOverlays() {
     if(!m_Overlay)return;
     for(auto handle:{m_MainMenuHandle,m_GraphicsHandle,m_GraphicsStagingHandle,m_MenuChrome,
-        m_MenuBeam[0],m_MenuBeam[1],m_MenuDot[0],m_MenuDot[1],m_VignetteHandle,m_FpsHandle,m_ReticleHandle})
+        m_MenuBeam[0],m_MenuBeam[1],m_MenuDot[0],m_MenuDot[1],m_VignetteHandle,m_FpsHandle,m_ReticleHandle,m_CommentaryHandle})
         if(handle)m_Overlay->HideOverlay(handle);
 }
 void VR::RefreshSystemFocus(bool sampleActions) {
@@ -293,6 +294,7 @@ vr::EVROverlayError VR::UploadOverlayFile(vr::VROverlayHandle_t handle,const std
     return SUCCEEDED(result)?vr::VROverlayError_None:vr::VROverlayError_RequestFailed;
 }
 void VR::OverlayTextureSubmitted(vr::VROverlayHandle_t handle,vr::EVROverlayError result) {
+    if(handle==m_CommentaryHandle){m_CommentaryReady=result==vr::VROverlayError_None;m_CommentaryPending=false;return;}
     if(handle==m_ReticleHandle){m_ReticleReady=result==vr::VROverlayError_None;m_ReticlePending=false;
         PortalVrLog("Aim reticle GPU ready=%d error=%d",m_ReticleReady,result);return;}
     if(result!=vr::VROverlayError_None) {
@@ -383,6 +385,8 @@ void VR::UpdateGraphicsMenu() {
         else if(m_MenuPage==VrMenu::BackGun)output="Back model follows the stored shoulder slot. Position and angle apply live.";
         else if(m_MenuPage==VrMenu::HolsterZones)output="Radius is shared size times each side's scale. Reach test pulses in pause.";
         else if(m_MenuPage==VrMenu::LeftHolster||m_MenuPage==VrMenu::RightHolster)output="Hold matching hand at desired zone; select Set with the OTHER pointer.";
+        else if(m_MenuPage==VrMenu::LeftGunFit)output="Extra fit for the physical LEFT hand. Reset restores the common gun placement.";
+        else if(m_MenuPage==VrMenu::RightGunFit)output="Extra fit for the physical RIGHT hand. Other hand and common placement stay saved.";
         else if(m_MenuPage==VrMenu::GrabPoint)output="Touch desired grip with free hand; use gun hand pointer to select Set.";
         else if(m_MenuPage==VrMenu::BodyTuning)output="Rigid torso requires fitted body. Legs adapt; torso length stays fixed during jumps.";
         else if(m_MenuPage==VrMenu::Interactions)output="Optional beta features. Native carry and world collision remain available.";
@@ -553,8 +557,9 @@ matrix3x4_t VR::GetCanonicalGunFrame() {
     const Vector forward=WeaponForward(),right=left?m_LeftControllerRight:m_RightControllerRight,up=WeaponUp();
     const Vector base=(left?GetLeftControllerAbsPos():GetRightControllerAbsPos())-forward*2.5f-right;
     const Vector position=NativeFit::Offset(base,forward,right,up,m_Graphics.gunX,m_Graphics.gunY,m_Graphics.gunZ,m_VRScale);
-    return GunGrab::Apply(NativeFit::Gun(HandPose::Frame(-right,up,forward,position),m_Graphics.gunPitch,m_Graphics.gunYaw,m_Graphics.gunRoll),
+    const auto common=GunGrab::Apply(NativeFit::Gun(HandPose::Frame(-right,up,forward,position),m_Graphics.gunPitch,m_Graphics.gunYaw,m_Graphics.gunRoll),
         {m_Graphics.grabXCM,m_Graphics.grabYCM,m_Graphics.grabZCM},m_VRScale);
+    return GunHandFit29::Apply(common,m_Graphics,GunHandFit29::PhysicalLeft(WeaponHand(),m_LeftHanded),m_VRScale);
 }
 matrix3x4_t VR::GetRawGunControllerFrame(){
     return GetCanonicalGunFrame();
@@ -587,15 +592,17 @@ void VR::UpdateGunWallContact() {
     if(!TwoHandAim::Finite(start)||!TwoHandAim::Finite(end)||(end-start).LengthSqr()>m_VRScale*m_VRScale*4)return;
     Ray_t ray;const float radius=m_Graphics.gunWallRadiusCM*m_VRScale/100;
     ray.Init(start,end,{-radius,-radius,-radius},{radius,radius,radius});CGameTrace hit{};hit.fraction=1;
-    CTraceFilterSkipEntity filter(reinterpret_cast<IHandleEntity*>(player),0);
+    ClientButton25::Filter filter(m_Game,player,m_Graphics.physicalButtons);
     static const auto binding=PortalTrace::Binding::Resolve(m_Game->m_BaseClient);
-    bool traced=binding.Trace(player,ray,0x0601400b,&filter,&hit)||m_Game->TraceRay(ray,0x0601400b,&filter,&hit);
+    bool traced=binding.Trace(player,ray,ServerParent24::GunMask(m_Graphics.physicalButtons),&filter,&hit)||m_Game->TraceRay(ray,ServerParent24::GunMask(m_Graphics.physicalButtons),&filter,&hit);
     if(traced&&(hit.startsolid||hit.allsolid)) {
         // Narrow passage/door jamb: a point sweep avoids an inflated hull
         // retaining a collision after the muzzle itself has a clear route.
         ray.Init(start,end);hit={};hit.fraction=1;
-        traced=binding.Trace(player,ray,0x0601400b,&filter,&hit)||m_Game->TraceRay(ray,0x0601400b,&filter,&hit);
+        traced=binding.Trace(player,ray,ServerParent24::GunMask(m_Graphics.physicalButtons),&filter,&hit)||m_Game->TraceRay(ray,ServerParent24::GunMask(m_Graphics.physicalButtons),&filter,&hit);
     }
+    static uint64_t nextMaskAudit=0;static unsigned maskAudits=0;
+    if(traced&&hit.fraction<.995f&&m_Graphics.frameTimingLog&&maskAudits<24&&GetTickCount64()>=nextMaskAudit){nextMaskAudit=GetTickCount64()+1000;++maskAudits;PortalVrLog("Gun24 solid contact mask=0x%x contents=0x%x fraction=%f entity=%p",ServerParent24::GunMask(m_Graphics.physicalButtons),hit.contents,hit.fraction,hit.m_pEnt);}
     const bool touch=traced&&!hit.startsolid&&!hit.allsolid&&hit.fraction<.995f&&TwoHandAim::Unit(hit.plane.normal);
     auto correction=touch?GunContact::Correction(end,hit.endpos,hit.plane.normal,m_VRScale*.005f,m_Graphics.gunWallLimitCM*m_VRScale/100):Vector(0,0,0);
     if(!touch)correction=previous*(1-std::clamp(m_Graphics.gunWallRelease/100,.1f,1.f));

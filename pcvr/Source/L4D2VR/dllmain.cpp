@@ -559,7 +559,7 @@ namespace
 DWORD WINAPI InitL4D2VR(LPVOID)
 {
     PortalVrResetLog();
-    PortalVrLog("Init thread start revision=PCVR-10-HudRecovery compiled=%s %s process=%lu",__DATE__,__TIME__,static_cast<unsigned long>(GetCurrentProcessId()));
+    PortalVrLog("Init thread start revision=PCVR-29-HandFit compiled=%s %s process=%lu",__DATE__,__TIME__,static_cast<unsigned long>(GetCurrentProcessId()));
     if (kDisableDxvkVrProviders)
     {
         SetEnvironmentVariableA("DXVK_NO_VR", "1");

@@ -7,8 +7,9 @@
 #include <iomanip>
 namespace VrMenu {
 using Settings=VrGraphics::Settings;
-enum Page {Home,Arms,LeftArm,RightArm,Gun,Movement,Turning,Comfort,Visuals,Upscaling,Menu,Effects,Support,GripZonePage,SupportHand,Holster,Feedback,Body,GrabPoint,BodyTuning,Calibration,TPose,Measurements,HandFit,BodyShape,HolsterZones,LeftHolster,RightHolster,LocomotionFit,BackGun,Interactions,WorldHands,PropGrab,Throwing,Crosshair,Fingers,Jiggle,PhysicalContact,ImpactTuning,GunCollision,PropPose,BodyDynamics,PortalPerformance,PressureTuning,PortalTravel,PropRouting,GunSurface,Sandbox,Creator,CreatorCamera,Replay,CreatorMove,Capture,VisualComparison,ForearmRoll,ArmLengths,SkinQualification,GunPose,HeadNeck,GripStability,PageCount};
+enum Page {Home,Arms,LeftArm,RightArm,Gun,Movement,Turning,Comfort,Visuals,Upscaling,Menu,Effects,Support,GripZonePage,SupportHand,Holster,Feedback,Body,GrabPoint,BodyTuning,Calibration,TPose,Measurements,HandFit,BodyShape,HolsterZones,LeftHolster,RightHolster,LocomotionFit,BackGun,Interactions,WorldHands,PropGrab,Throwing,Crosshair,Fingers,Jiggle,PhysicalContact,ImpactTuning,GunCollision,PropPose,BodyDynamics,PortalPerformance,PressureTuning,PortalTravel,PropRouting,GunSurface,Sandbox,Creator,CreatorCamera,Replay,CreatorMove,Capture,VisualComparison,ForearmRoll,ArmLengths,SkinQualification,GunPose,HeadNeck,GripStability,LeftGunFit,RightGunFit,PageCount};
 inline const char* Title(Page p) {
+    if(p==LeftGunFit)return "LEFT HAND GUN FIT";if(p==RightGunFit)return "RIGHT HAND GUN FIT";
     if(p==GripStability)return "GUN GRIP STABILITY";
     if(p==GunPose)return "GUN POSITION AND AIM ANGLES";if(p==HeadNeck)return "HEAD, NECK AND CROUCH FIT";
     if(p==ArmLengths)return "ARM LENGTH CALIBRATION";if(p==SkinQualification)return "LOCALIZED SKIN QUALIFICATION";
@@ -28,6 +29,7 @@ inline const char* Title(Page p) {
     return titles[int(p)];
 }
 inline Page Parent(Page p) {
+    if(p==LeftGunFit||p==RightGunFit)return GunPose;
     if(p==GripStability)return Support;
     if(p==GunPose)return Gun;if(p==HeadNeck)return Calibration;
     if(p==ArmLengths)return Calibration;if(p==SkinQualification)return Jiggle;
@@ -235,6 +237,18 @@ inline const std::vector<Option>& Options() {
         {"LeftHandGunGrip","Off-hand support grip",Support,&Settings::support},
         {"TwoHandedAiming","Two-handed aiming",Support,&Settings::twoHandAim},
         {"TwoHandedInfluence","Off-hand aim influence",Support,&Settings::twoHandPercent,0,100,10,"%"},
+        {"GunLeftForwardCM","Forward / backward",LeftGunFit,&Settings::gunLeftForwardCM,-30,30,.1f," cm"},
+        {"GunLeftRightCM","Right / left",LeftGunFit,&Settings::gunLeftRightCM,-30,30,.1f," cm"},
+        {"GunLeftUpCM","Up / down",LeftGunFit,&Settings::gunLeftUpCM,-30,30,.1f," cm"},
+        {"GunLeftPitch","Pitch",LeftGunFit,&Settings::gunLeftPitch,-180,180,1," deg"},
+        {"GunLeftYaw","Yaw",LeftGunFit,&Settings::gunLeftYaw,-180,180,1," deg"},
+        {"GunLeftRoll","Roll",LeftGunFit,&Settings::gunLeftRoll,-180,180,1," deg"},
+        {"GunRightForwardCM","Forward / backward",RightGunFit,&Settings::gunRightForwardCM,-30,30,.1f," cm"},
+        {"GunRightRightCM","Right / left",RightGunFit,&Settings::gunRightRightCM,-30,30,.1f," cm"},
+        {"GunRightUpCM","Up / down",RightGunFit,&Settings::gunRightUpCM,-30,30,.1f," cm"},
+        {"GunRightPitch","Pitch",RightGunFit,&Settings::gunRightPitch,-180,180,1," deg"},
+        {"GunRightYaw","Yaw",RightGunFit,&Settings::gunRightYaw,-180,180,1," deg"},
+        {"GunRightRoll","Roll",RightGunFit,&Settings::gunRightRoll,-180,180,1," deg"},
         {"GunForwardCM","Forward / backward",GunPose,&Settings::gunX,-30,30,.5f," cm"},
         {"GunRightCM","Right / left",GunPose,&Settings::gunY,-30,30,.5f," cm"},
         {"GunUpCM","Up / down",GunPose,&Settings::gunZ,-30,30,.5f," cm"},
@@ -317,7 +331,8 @@ inline const std::vector<Option>& Options() {
         {"DynamicShadows","Dynamic shadows",Visuals,&Settings::shadows},
         {"RenderWindow","Desktop mirror enabled",Capture,&Settings::mirror},
         {"MirrorReuseEye","Accurate eye image for desktop",Capture,&Settings::mirrorReuseEye},
-        // NativeSceneHUD row withdrawn until a separate HUD capture path is qualified.
+        // NativeSceneHUD row withdrawn: never draw native VGUI inside the eyes.
+        {"CommentaryPlaybackHUD","Commentary playback progress",Capture,&Settings::commentaryHud},
         {"MirrorEye","Eye used for desktop capture",Capture,&Settings::mirrorEye,0,1,1,"",{{0,"Left eye"},{1,"Right eye"}}},
         {"MirrorFit","Desktop framing",Capture,&Settings::mirrorFit,0,1,1,"",{{0,"Fit with bars"},{1,"Fill (crop edges)"}}},
         {"ShowFPS","FPS display",Visuals,&Settings::showFps},

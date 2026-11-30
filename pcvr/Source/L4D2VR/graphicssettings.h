@@ -36,6 +36,7 @@ struct Settings {
     bool legacyEffects=false;
     bool frameTimingLog=true;
     bool detailedGpuTiming=false,mirrorReuseEye=true;
+    bool commentaryHud=true;
     bool nativeSceneHud=false,physicalButtons=true; // legacy HUD preference retained; no in-eye VGUI draws
     int mirrorEye=0,mirrorFit=0;
     int eyeWidth=2016,upscaleWidth=2016,arms=1,moveDirection=0,aim=2;
@@ -66,6 +67,8 @@ struct Settings {
     float leftX=0,leftY=0,leftZ=0,leftPitch=0,leftYaw=0,leftRoll=0;
     float rightX=0,rightY=0,rightZ=0,rightPitch=0,rightYaw=0,rightRoll=0;
     float gunX=0,gunY=0,gunZ=0,gunPitch=0,gunYaw=0,gunRoll=0;
+    float gunLeftForwardCM=0,gunLeftRightCM=0,gunLeftUpCM=0,gunLeftPitch=0,gunLeftYaw=0,gunLeftRoll=0;
+    float gunRightForwardCM=0,gunRightRightCM=0,gunRightUpCM=0,gunRightPitch=0,gunRightYaw=0,gunRightRoll=0;
     float grabXCM=-2,grabYCM=-3,grabZCM=-3.5f,fingerRange=150,wristTwist=50;
     bool naturalForearms=true;float leftElbowRoll=35,rightElbowRoll=15,leftForearmRoll=90,rightForearmRoll=65;
     float leftUpperLength=100,rightUpperLength=100,leftForearmLength=100,rightForearmLength=100;

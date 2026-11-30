@@ -18,7 +18,7 @@ The default right-handed profile maps left stick to movement, right stick to tur
 
 Both thumbstick clicks together jump to the mod menu. In menus, aim a laser and use a trigger to select; grip drags panels, corner grips scale, grip+stick adjusts depth, and grip+directional pad adjusts panel position. Tracking/focus must be live and controls neutral after a SteamVR dashboard change. Index input may be rebound through SteamVR.
 
-Grip handling depends on weapon/carry state: grip supports the gun, enables a handoff or shoulder draw/stow, or routes to native Use/palm carry according to selected modes. Right grip is the normal mapped Use input in the default right-handed profile. Use the ordinary mapped interaction for red test buttons; physical hand/gun touch activation is unfinished. Handedness and optional interaction routing can change grip behaviour.
+Grip handling depends on weapon/carry state: grip supports the gun, enables a handoff or shoulder draw/stow, or routes to native Use/palm carry according to selected modes. Right grip is the normal mapped Use input in the default right-handed profile. Small red test buttons support physical palm/gun contact through the native activation path; the mapped interaction remains available. Handedness and optional interaction routing can change grip behaviour.
 
 ## Calibration and optional physics
 
@@ -34,7 +34,7 @@ Diagnostics export produces a local ZIP for you to inspect/share. It can contain
 
 ## Known gaps and rollback
 
-Commentary progress/native HUD presentation and physical red-button presses are unfinished. Native HUD is deliberately excluded from stereo scene renders to prevent the09 performance regression. Original-art HUD reticle options may share that limitation. Native Chell skin is used; localized jiggle/full self collision are experimental, and world-gun front recoil is less complete than first person. Portal-heavy performance and controller/scene coverage vary; there is no all-campaign/72/90FPS guarantee.
+Custom commentary playback progress and physical red-button presses are now included. Original-art native HUD presentation remains incomplete. Native HUD is deliberately excluded from stereo scene renders to prevent the09 performance regression. Original-art HUD reticle options may share that limitation. Native Chell skin is used; localized jiggle/full self collision are experimental, and world-gun front recoil is less complete than first person. Portal-heavy performance and controller/scene coverage vary; there is no all-campaign/72/90FPS guarantee.
 
 Keep your older downloaded release and the install/profile backups. With Portal closed, restore the matching previous installed files from that installation's backup (see `installation.json`) and restore its matching profile if you changed it. Do not mix a DLL from one version with another version's generated assets/config blindly. Steam verification can restore base files, but does not necessarily remove injected mod files; inspect the backup journal rather than deleting unrelated game data.
 

@@ -1,84 +1,43 @@
-# Portal VR — First PCVR Release
+# Portal VR â€” PCVR Beta 2
 
-**Public PCVR Beta 1 · v0.2.0-pcvr.1 · November 25, 2026 · owner-tested PCVR-10**
+**Physical buttons, commentary progress, full silent logs and independent gun fit for each hand.**
 
-Portal VR is coming to desktop SteamVR. If you have followed the standalone Steam Frame project, this is the first dedicated PCVR release bringing that work together with the Index controls, body tuning and launcher developed during our PCVR tests. If you are discovering the project today: welcome! This is Portal with tracked VR hands, a customizable Chell body, a physically handled portal gun and a lot of ways to make the experience your own.
+Thank you to everyone watching, testing, sharing and supporting this project. The latest owner run was a normal-exit session of about 38 minutes with no reported long freezes. Physical buttons worked wherever checked, and an earlier run completed the campaign. It is exciting to get this much hands-on interaction working throughout Aperture.
 
-This package contains the **exact PCVR-10 DLL from the latest owner test**, which I consider our most feature-complete and stable PCVR build so far. The latest test was extremely positive about the overall experience. It is still a public beta, rather than a claim of universal headset support, a crash-free campaign or a fixed frame-rate guarantee.
+## What changed since the first PCVR release
 
-**Thank you to everyone who has watched, followed, tested, shared ideas and supported the project.** Seeing these pieces come together has been incredibly exciting, and your interest has helped keep it moving. I am really happy to finally get this version into more people's hands. Have fun exploring Aperture in VR, and please share your feedback and creations!
+- **Physical small red buttons:** light palm or portal-gun contact now reaches Portal's native interaction path, including its cap animations and real puzzle outputs. The reader handles the stock parented moving pedestals, unparented buttons, rotating/sliding controllers, multiple native controllers sharing one cap, and multi-action escape-button output lists. Pressing does not bypass native reach, visibility or puzzle state.
+- **Responsive contact:** qualified contact no longer requires an extra sustained-contact dwell. Button-only tolerances and a small recheck allowance reduce missed input between samples. Held-contact/cooldown and serial-handle guards remain active. These options live under World interactions â†’ Hand contact.
+- **Developer-commentary progress in VR:** the lightweight tracked progress overlay is now included. It is a custom presentation; the original native art/HUD layout is not reproduced in full.
+- **Independent physical left/right gun fit:** open Gun â†’ Gun position and per-hand fit, then Left hand gun fine tuning or Right hand gun fine tuning. Each hand gets forward/back, right/left, up/down and pitch/yaw/roll. Translation steps are 1 mm and angle steps 1 degree. Profiles follow physical hands across gun handoffs and handedness settings. Each page resets independently.
+- **Existing fit preserved:** new per-hand offsets are additional to the common gun calibration and start at zero. Existing gun/grab-point settings remain the baseline, so a good right-hand fit is not changed just to adjust the left. Saved settings are preserved on update.
+- **Portal-entry camera mitigation:** inside a qualified linked portal, a protective head hull caught on the rim can fall back to a second native trace only when the actual eye path is completely clear. Normal walls and exit-side obstacles retain blocking; native player hulls, portal travel and funneling are not replaced.
+- **Launcher layout:** telemetry starts beneath the access controls after the window finishes layout, reserves space for the buttons, and adapts when resized. The divider remains adjustable; copy, search and scrolling remain available.
+- **Better diagnostics:** completed-call stall timings distinguish rendering, texture submission, pose/action waits, contact/input work and gaps outside the VR update. Long runs retain complete local compressed logs plus short snapshots, rather than silently losing early events to a 1 MiB tail. Existing logs must be archived before a new Play resets them. Logging stays silent and local; there is no automatic upload, watchdog kill or game-session deadline.
 
-## What PCVR players get
+The established tracked hands/fingers, fitted Chell body, animated gun-shell contact and firm two-handed support grip, handoffs, shoulder holsters, physics carry/throw/push options, crosshair/last-shot colours, movable VR menus, calibration/comfort settings, per-eye render/MSAA/spatial-upscaling options and themed diagnostic launcher remain included. The full feature guide is in the launcher documentation and the first PCVR release notes.
 
-### Tracked Portal gameplay and a gun you can actually handle
+## Acceptance and remaining limits
 
-- Stereoscopic VR with head tracking and tracked six-degree-of-freedom portal-gun aiming, including tilt and roll. Native Portal gameplay, puzzle logic, portal travel and funneling remain the foundation.
-- Complete portal-gun housing assembled locally from your owned game assets. The first-person model retains its normal colours, scale and firing animation; the underside is filled in instead of leaving the flat-screen model's open shell exposed.
-- Estimated hand/finger contact around the gun shell, including the rounded white front and lower housing. A support grip captures position and orientation relative to the selected part instead of continuously sliding along an aiming socket.
-- Two-handed aiming, adjustable influence, grip coverage/capture and pull-away distances, and optional legacy support-placement offsets. A grip on the animated front follows that firing animation in first person.
-- Left/right gun handoffs, shoulder stow/draw, visible holstered back gun in portal views, configurable shoulder zones and haptic feedback options. Physical trigger portal colours remain consistent across gun handoffs, with a colour-swap preference.
-- Gun position and pitch/yaw/roll controls, customizable grab offsets, and **Set / Reset portal gun grab point** using the free hand's sampled position.
-- Improved gun-light containment, top indicator glow and last-shot portal-colour feedback. Configurable VR reticle styles, colour, size, opacity and depth/distance preferences include last-shot colour.
+The release contains PCVR-29-HandFit: the owner-played PCVR-28 interaction/rendering baseline plus zero-neutral per-hand controls. Per-hand fitting has CPU/ASAN coverage for neutral transforms, handedness/handoffs, persistence, independent resets and bounded menus. The owner then tested PCVR-29, confirmed the tuning and handoffs feel great, and explicitly accepted the new per-hand controls. This does not imply exhaustive coverage of every slider combination.
 
-### Chell, hands and calibration
+- The companion-cube incinerator physical button was deliberately left untested. No companion cube needed to be harmed for this release.
+- `testchmb_a_14_advanced` was not completed, so its remaining physical-button coverage is unverified. Other checked buttons worked in the owner test; every left/right/gun/reload variation was not exhaustively tested.
+- No long freezes were reported in the latest PCVR-28 run; this is not a universal performance or hardware-stability guarantee. Passive logs still show brief startup/loading pauses, and portal-view performance varies. No MSAA/resolution reduction is required by this update; optional spatial upscaling is not DLSS.
+- The scoped portal-camera fallback recorded no activation events in that run, so its runtime benefit is not established from those logs alone.
+- The portal-world gun can remain rigid relative to its first-person front recoil animation. Estimated body/finger contact is an approximation. Experimental localized skin/jiggle and full physical self-collision are not newly qualified as complete features.
+- Native demos and spectator/free-camera tools remain available, but **custom VRIK/finger-pose theatre replay is still a stretch goal**. Independent simultaneous two-object carry is also not claimed complete.
 
-- Native Chell body and hands, tracked Index finger articulation with fuller finger curl and thumb-extension tuning. Valve Index is the primary headset/controller setup tested for this PCVR release.
-- Full-body visual IK, inferred legs with native walking/jumping animation, rigid torso/neck fitting and actor-floor-aware crouch correction. This does not require body or foot trackers.
-- A dedicated calibration/tuning/comfort menu, standing T-pose calibration and manual fallbacks. Tune hand positions/orientations, body height/span/shoulder measurements, torso fit, separate left/right upper-arm and forearm lengths, wrist/forearm roll and hand size.
-- Body proportion controls, including wrist/forearm/upper-arm thickness and torso tuning. Show full arms, hands or gun-only arrangements according to your preferences.
-- Tracked body and held/holstered gun placement are reflected in portal views. The portal-world gun remains a rigid model; its front recoil animation can differ from the animated first-person front.
+## Install or update
 
-### Optional world interaction and physics play
+Download the runtime ZIP, extract it once, open `Launch-Portal-PCVR-Silent.vbs`, select your owned Windows Portal folder and choose Install/update. Follow setup checks, then explicitly choose Play. The installer generates gun/hand/shell assets locally from your owned Portal copy, backs up replaced files and preserves existing preferences. Close Portal yourself before installing; a running game is never force-closed.
 
-- Visual hand collision and estimated flat-palm contact with world surfaces, with finger-pose override and touch haptic options.
-- Optional physical hand/gun pushes, contact pressure and impact/melee forces. Separate stiffness, impulse, strength, rate and radius controls let you tune the feel; expanded sandbox force ranges are available for experimentation.
-- Native float grab or palm-held native-physics carry modes, stowed-gun palm-grab routing, handoff controls, held-object rotation and adaptive carry smoothing.
-- Optional controller-velocity release throws and drops, with configurable throw strength, speed limit and spin. The gun may stay in one hand while the other carries an object; simultaneous independent two-object holding is not a completed feature.
-- Contact reset/clearance guards around portal travel and related transitions. These systems are approximations layered over Portal's native interactions, rather than a replacement physics engine.
+For the new fit controls, change only the hand you want to tune, hand the gun back and forth to compare, then reset that hand's page if needed. A fresh download uses generic defaults; no developer's personal calibration, saves or logs are included.
 
-### VR menus and comfort choices
+## Platform, credits and support
 
-- A separate VR settings panel alongside Portal's native menu, pointer selection, highlights, haptics and an Escape/back fallback. Click both thumbsticks together to jump to the mod menu.
-- Movable panels with grab-and-drag placement, corner scaling, grab-plus-thumbstick depth adjustment and grab-plus-directional controls for panel movement. Menu visibility is kept above the scene, including elevator/menu situations.
-- Locomotion direction, movement speed/deadzone, smooth or snap turning, turn speed/angle, handedness, seated/standing/height and room-scale options, vignette and menu placement/feedback preferences.
-- Per-eye render-width controls, MSAA, texture/filter/shadow/effect settings and optional spatial-upscaling/sharpening controls. Settings that need a restart are labelled, and the menu has a restart request for new visual settings. No claim is made that an upscaler automatically improves every GPU or image.
+This is a dedicated Windows PCVR/OpenVR/SteamVR update, primarily owner-tested with Valve Index. It does not update or claim acceptance on standalone Steam Frame. The separate Heavy Petting/Contact55 Frame release stays available while Frame hardware repair/RMA remains unresolved. Portal 2 is a separate project.
 
-### PCVR launcher, diagnostics and creator tools
+Existing credits, licences and notices are preserved. Built on BowmanFox/portal1vr and its Portal2VR/L4D2VR ancestry, with DXVK/dxvk_l4d2vr, OpenVR, MinHook, Snapdragon GSR and Valve Source SDK work. Portal belongs to Valve. Retail game files and privately generated geometry are not redistributed.
 
-- An Aperture/terminal-themed launcher with scrollable tabs, selectable/copyable text, notes, searchable logs and clipboard actions. Saved light/dark themes, blue/orange/green accents, text sizing and pane layout let you adjust it to your display.
-- Explicit Install/update, setup checking, native rig/accurate-eye capture profile, SteamVR start and Play controls. Existing installation files/settings receive backups; owned-asset generation happens locally.
-- Complete versioned Index input bindings and a binding audit, dependency/file checks, local attempt records, startup/exit evidence and diagnostic ZIP export. Logging is silent and local. Nothing is automatically uploaded, and there is no game-session timer or automatic forced shutdown. Closing the launcher leaves a running game alone.
-- Gameplay desktop capture copies a selected eye's scene instead of rendering an independently posed desktop camera. Fit/crop and eye selection are configurable. This avoids the extra gameplay scene render; SteamVR compositor overlays such as the mod menu and VR dot remain separate from that scene copy.
-- Experimental spectator follow/orbit/free-camera modes and native demo recording/playback controls for capture work. Native demos preserve game/world events, **not** a full replay of injected VR body/finger poses; this is not a complete pose-replay theatre.
-- Built-in GitHub/issues/releases, Ko-fi and YouTube links so players can report problems and follow development.
-
-## Important remaining gaps
-
-- **Developer-commentary playback progress and some native HUD elements are not presented in VR.** PCVR-09's attempt to render the native HUD inside both eyes caused a severe performance regression. PCVR-10 withdraws that path. Commentary HUD needs a separately qualified implementation.
-- **Physically pressing the small red pedestal buttons with a hand or gun is not working in the owner test.** The experimental touch option is not a completed feature. Use the normal mapped Use/grab interaction; doors and puzzle logic are still native Portal systems.
-- Experimental localized skin/jiggle options and full body self-collision are not being advertised as completed features. This release uses the native Chell skin; rejected private skin experiments are not shipped. Multi-object carry and full VR-pose replay remain stretch goals.
-- Portal-heavy views can still be expensive. Performance depends on the PC, headset, scene and settings; there is no sustained72/90FPS promise, full-campaign certification or all-controller acceptance claim. Other included controller profiles have not received the same PCVR acceptance as Index.
-
-## Download and start
-
-Download **Portal-VR-PCVR-v0.2.0-pcvr.1.zip** for installation. The `-source.zip` and GitHub's automatic source downloads are for developers and omit the runtime payload.
-
-1. Own and install the Windows Steam version of **Portal (2007)**. This is not Portal2 and does not bundle either game.
-2. Install Python3.11 or newer with Tcl/Tk, plus SteamVR and a suitable Vulkan-capable graphics driver. Valve Index is the primary tested setup.
-3. Extract the runtime ZIP to a writable folder. Keep its `Launcher/` directory and files together. Open **Launch-Portal-PCVR-Silent.vbs**, or `Launcher/Launch-PCVR.pyw` if Python file associations are configured.
-4. Close Portal yourself, select its Steam folder (the one containing `hl2.exe` and `portal/`), then choose **Install / update PCVR mod**. Do not merely copy the DLL: the installer generates the complete gun/hands and shell data from your own retail files.
-5. Apply **native rig + accurate eye mirror**, start SteamVR, run **Check setup**, and use **Play Portal VR** when ready. Calibrate in VR before fine-tuning interactions.
-
-Detailed setup, controls, optional physics settings, diagnostics and rollback are in `Launcher/docs/GETTING_STARTED.md`. New installs use generic calibration and conservative optional-physics defaults; a developer's personal fit is not bundled. Existing settings are preserved. Never install/update over a running Portal session.
-
-## PCVR and standalone Frame are separate downloads
-
-This is the **PCVR-10** release for desktop SteamVR. It does not replace the Frame-local launch profile or qualify a new standalone build. The previous **Heavy Petting / Contact-55** Frame release remains available and unchanged. Standalone development is still on hardware hiatus while my Frame charging/support situation is resolved; PC testing is not claimed as Frame testing.
-
-## Credits and keeping in touch
-
-Built on BowmanFox/portal1vr and its Portal2VR/L4D2VR ancestry, with DXVK/dxvk_l4d2vr, OpenVR, MinHook, Snapdragon GSR and Valve Source SDK work. Portal belongs to Valve. Existing project credits, licenses and third-party notices are preserved; the package supplies the mod and transformation tools, not retail game assets.
-
-Thank you again to everyone interested in the project and everyone supporting the development journey. I hope you enjoy taking this version for a spin!
-
-[Development videos](https://www.youtube.com/@DevDoesDevThings) · [Ko-fi](https://ko-fi.com/devdoesdevthings) · [Report an issue](https://github.com/CR4zyHoBb1T52P1Ck/PORTAL_STEAM_FRAME_STANDALONE_VR/issues/new)
+[Development videos](https://www.youtube.com/@DevDoesDevThings) Â· [Ko-fi](https://ko-fi.com/devdoesdevthings) Â· [Feedback/issues](https://github.com/CR4zyHoBb1T52P1Ck/PORTAL_STEAM_FRAME_STANDALONE_VR/issues/new)
